@@ -74,7 +74,9 @@ pub fn spawn_spec(tunnel: &ResolvedTunnel) -> Result<SpawnSpec, String> {
                     ))
                 }
             };
-            let mut args = vec!["-e".to_string()];
+            // `sshpass` consumes any leading options as its own, so the ssh
+            // binary must be named explicitly before the ssh arguments.
+            let mut args = vec!["-e".to_string(), tunnel.ssh_binary.clone()];
             args.extend(ssh_args(tunnel));
             Ok(SpawnSpec {
                 program: "sshpass".to_string(),
@@ -151,6 +153,7 @@ mod tests {
         let spec = spawn_spec(&resolved()).expect("spec builds");
         assert_eq!(spec.program, "sshpass");
         assert_eq!(spec.args[0], "-e");
+        assert_eq!(spec.args[1], "ssh");
         assert!(spec.password_env_value.as_deref() == Some("s3cret-value"));
         assert!(
             spec.args.iter().all(|arg| !arg.contains("s3cret-value")),
