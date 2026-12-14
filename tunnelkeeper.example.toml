@@ -1,0 +1,55 @@
+# Global settings applied to any tunnel that does not override them.
+[defaults]
+# Remote SSH server port to connect to (default: 22).
+remote_port = 22
+
+# Address on the local machine to forward traffic to (default: 127.0.0.1).
+local_host = "127.0.0.1"
+
+# Bind address on the remote SSH server (default: 127.0.0.1).
+# Set to "0.0.0.0" if GatewayPorts is enabled on the remote server and the
+# forwarded port should be reachable from other machines.
+remote_bind_host = "0.0.0.0"
+
+# OpenSSH keepalive parameters.
+server_alive_interval = 30
+server_alive_count_max = 3
+
+# Reconnection backoff bounds in seconds.
+initial_backoff_seconds = 1
+max_backoff_seconds = 60
+
+# After a tunnel remains connected for this many seconds, the backoff
+# delay resets back to initial_backoff_seconds on the next disconnection.
+stable_after_seconds = 60
+
+# The SSH binary to execute (default: "ssh").
+ssh_binary = "ssh"
+
+# First tunnel: mirrors the original bash script.
+[[tunnels]]
+name = "remote-ssh"
+remote_user = "REDACTED"
+remote_host = "REDACTED"
+remote_port = 22
+remote_bind_host = "0.0.0.0"
+remote_bind_port = 23456
+local_host = "127.0.0.1"
+local_port = 22
+
+# Name of the environment variable that holds the SSH password.
+# Read at connection time; never written to process arguments or logs.
+password_env = "SSH_PASSWORD"
+
+# Remove any existing known_hosts entry for this remote host before
+# connecting, matching `ssh-keygen -R "[${REMOTE_HOST}]:${REMOTE_PORT}"`.
+forget_existing_host_key = true
+
+# Optional second tunnel using key-based authentication instead of a password:
+# [[tunnels]]
+# name = "web-service"
+# remote_user = "deploy"
+# remote_host = "bastion.example.com"
+# remote_bind_port = 8443
+# local_port = 8080
+# identity_file = "~/.ssh/id_ed25519"
