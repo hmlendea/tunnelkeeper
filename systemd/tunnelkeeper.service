@@ -1,0 +1,31 @@
+[Unit]
+Description=TunnelKeeper - persistent SSH reverse tunnels
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+# Dedicated unprivileged user. Create it beforehand or change to your own user.
+# User=tunnelkeeper
+# Group=tunnelkeeper
+
+# Place your configuration at /etc/tunnelkeeper/tunnelkeeper.toml.
+ExecStart=/usr/local/bin/tunnelkeeper --config /etc/tunnelkeeper/tunnelkeeper.toml
+ExecReload=/bin/kill -HUP $MAINPID
+
+# Put SSH passwords in an environment file with 0600 permissions:
+#   SSH_PASSWORD=s3cret
+# EnvironmentFile=-/etc/tunnelkeeper/secrets.env
+
+Restart=always
+RestartSec=5s
+
+# Hardening
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths=/run
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target
