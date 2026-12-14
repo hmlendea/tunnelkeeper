@@ -128,8 +128,11 @@ pub fn run_tunnel(tunnel: ResolvedTunnel, stop: Arc<AtomicBool>) {
         }
         let spec = match ssh::spawn_spec(&tunnel) {
             Ok(spec) => spec,
-            Err(message) => {
-                eprintln!("[{}] {message}; retrying in {delay}s", tunnel.name);
+            Err(_) => {
+                eprintln!(
+                    "[{}] could not resolve SSH credentials; retrying in {delay}s",
+                    tunnel.name
+                );
                 if sleep_or_stop(jittered(delay), &stop) {
                     return;
                 }
@@ -147,9 +150,9 @@ pub fn run_tunnel(tunnel: ResolvedTunnel, stop: Arc<AtomicBool>) {
         );
         let mut child = match spawn_child(&spec) {
             Ok(child) => child,
-            Err(error) => {
+            Err(_) => {
                 eprintln!(
-                    "[{}] failed to start {}: {error}; retrying in {delay}s",
+                    "[{}] failed to start {}; retrying in {delay}s",
                     tunnel.name, spec.program
                 );
                 if sleep_or_stop(jittered(delay), &stop) {

@@ -3,11 +3,26 @@ use crate::config::ResolvedTunnel;
 /// How to launch one tunnel attempt. The password, when configured, is
 /// passed through the `SSHPASS` environment variable read by
 /// `sshpass -e`; it never appears in the argument list or in any log line.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Clone, PartialEq)]
 pub struct SpawnSpec {
     pub program: String,
     pub args: Vec<String>,
     pub password_env_value: Option<String>,
+}
+
+impl std::fmt::Debug for SpawnSpec {
+    /// Redacts the password so the specification is safe to log or
+    /// include in a panic message.
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("SpawnSpec")
+            .field("program", &self.program)
+            .field("args", &self.args)
+            .field(
+                "password_env_value",
+                &self.password_env_value.as_ref().map(|_| "<redacted>"),
+            )
+            .finish()
+    }
 }
 
 /// Arguments for the `ssh` process itself, excluding any `sshpass` wrapper.
@@ -50,12 +65,15 @@ pub fn program_name(tunnel: &ResolvedTunnel) -> &str {
 pub fn spawn_spec(tunnel: &ResolvedTunnel) -> Result<SpawnSpec, String> {
     match &tunnel.password_env {
         Some(variable) => {
-            let value = std::env::var(variable).map_err(|_| {
-                format!(
-                    "tunnel '{}': environment variable {variable} is not set",
-                    tunnel.name
-                )
-            })?;
+            let value = match std::env::var(variable) {
+                Ok(value) => value,
+                Err(_) => {
+                    return Err(format!(
+                        "tunnel '{}': environment variable {variable} is not set",
+                        tunnel.name
+                    ))
+                }
+            };
             let mut args = vec!["-e".to_string()];
             args.extend(ssh_args(tunnel));
             Ok(SpawnSpec {
@@ -139,6 +157,17 @@ mod tests {
             "password leaked into argv: {:?}",
             spec.args
         );
+        unsafe { std::env::remove_var("TEST_TUNNELKEEPER_PASSWORD") };
+    }
+
+    #[test]
+    fn spawn_spec_debug_redacts_password() {
+        let _guard = ENV_LOCK.lock().expect("env lock is not poisoned");
+        unsafe { std::env::set_var("TEST_TUNNELKEEPER_PASSWORD", "s3cret-value") };
+        let spec = spawn_spec(&resolved()).expect("spec builds");
+        let debug = format!("{spec:?}");
+        assert!(!debug.contains("s3cret-value"), "password leaked: {debug}");
+        assert!(debug.contains("<redacted>"), "{debug}");
         unsafe { std::env::remove_var("TEST_TUNNELKEEPER_PASSWORD") };
     }
 
