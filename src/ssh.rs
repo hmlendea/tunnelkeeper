@@ -151,11 +151,10 @@ mod tests {
         let spec = spawn_spec(&resolved()).expect("spec builds");
         assert_eq!(spec.program, "sshpass");
         assert_eq!(spec.args[0], "-e");
-        assert_eq!(spec.password_env_value.as_deref(), Some("s3cret-value"));
+        assert!(spec.password_env_value.as_deref() == Some("s3cret-value"));
         assert!(
             spec.args.iter().all(|arg| !arg.contains("s3cret-value")),
-            "password leaked into argv: {:?}",
-            spec.args
+            "password leaked into argv"
         );
         unsafe { std::env::remove_var("TEST_TUNNELKEEPER_PASSWORD") };
     }
@@ -166,8 +165,8 @@ mod tests {
         unsafe { std::env::set_var("TEST_TUNNELKEEPER_PASSWORD", "s3cret-value") };
         let spec = spawn_spec(&resolved()).expect("spec builds");
         let debug = format!("{spec:?}");
-        assert!(!debug.contains("s3cret-value"), "password leaked: {debug}");
-        assert!(debug.contains("<redacted>"), "{debug}");
+        assert!(!debug.contains("s3cret-value"));
+        assert!(debug.contains("<redacted>"));
         unsafe { std::env::remove_var("TEST_TUNNELKEEPER_PASSWORD") };
     }
 
@@ -176,7 +175,7 @@ mod tests {
         let _guard = ENV_LOCK.lock().expect("env lock is not poisoned");
         unsafe { std::env::remove_var("TEST_TUNNELKEEPER_PASSWORD") };
         let error = spawn_spec(&resolved()).expect_err("missing env var must fail");
-        assert!(error.contains("TEST_TUNNELKEEPER_PASSWORD"), "{error}");
+        assert!(error.contains("TEST_TUNNELKEEPER_PASSWORD"));
     }
 
     #[test]
